@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Region, RegionStats } from '../types';
+import { Tooltip } from './Tooltip';
 
 type SortKey = 'region' | 'median' | 'p95' | 'jitter' | 'samples';
 
@@ -78,11 +79,21 @@ export function ResultsTable({
     <table className="results">
       <thead>
         <tr>
-          <th onClick={() => toggleSort('region')} data-tip={HEADER_TIPS.region}>Region</th>
-          <th onClick={() => toggleSort('median')} data-tip={HEADER_TIPS.median}>Median ms</th>
-          <th onClick={() => toggleSort('p95')} data-tip={HEADER_TIPS.p95}>p95 ms</th>
-          <th onClick={() => toggleSort('jitter')} data-tip={HEADER_TIPS.jitter}>Jitter</th>
-          <th onClick={() => toggleSort('samples')} data-tip={HEADER_TIPS.samples}>Samples</th>
+          <th onClick={() => toggleSort('region')}>
+            <Tooltip label={HEADER_TIPS.region} placement="bottom"><span>Region</span></Tooltip>
+          </th>
+          <th onClick={() => toggleSort('median')}>
+            <Tooltip label={HEADER_TIPS.median} placement="bottom"><span>Median ms</span></Tooltip>
+          </th>
+          <th onClick={() => toggleSort('p95')}>
+            <Tooltip label={HEADER_TIPS.p95} placement="bottom"><span>p95 ms</span></Tooltip>
+          </th>
+          <th onClick={() => toggleSort('jitter')}>
+            <Tooltip label={HEADER_TIPS.jitter} placement="bottom"><span>Jitter</span></Tooltip>
+          </th>
+          <th onClick={() => toggleSort('samples')}>
+            <Tooltip label={HEADER_TIPS.samples} placement="bottom"><span>Samples</span></Tooltip>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -107,17 +118,25 @@ export function ResultsTable({
               onMouseLeave={() => onRowHover?.(null)}
               onClick={() => onRowClick?.(region.id)}
             >
-              <td data-tip={`${region.id}\n${region.name}`}>
+              <td>
                 <div className="region-line">
                   <span className="rank">{rankLabel}</span>
                   <span className="region-id">{region.id}</span>
                 </div>
                 <div className="region-name">{region.name}</div>
               </td>
-              <td data-tip={medianTip}>{fmt(stat.median)}</td>
-              <td data-tip={p95Tip}>{fmt(stat.p95)}</td>
-              <td data-tip={jitterTip}>{fmt(stat.jitter)}</td>
-              <td data-tip={samplesTip}>{stat.sampleCount}</td>
+              <td>
+                <Tooltip label={medianTip}><span>{fmt(stat.median)}</span></Tooltip>
+              </td>
+              <td>
+                <Tooltip label={p95Tip}><span>{fmt(stat.p95)}</span></Tooltip>
+              </td>
+              <td>
+                <Tooltip label={jitterTip}><span>{fmt(stat.jitter)}</span></Tooltip>
+              </td>
+              <td>
+                <Tooltip label={samplesTip}><span>{stat.sampleCount}</span></Tooltip>
+              </td>
             </tr>
           );
         })}

@@ -263,36 +263,28 @@ table.results th:nth-child(n+2):nth-child(-n+5) { text-align: right; }
 .legend-row .legend-label { margin-left: 8px; color: var(--dim); }
 .legend .disclaimer { margin: 0; line-height: 1.5; color: var(--dim); }
 
-/* ---------- Tooltip (data-tip) ---------- */
+/* ---------- Tooltip (floating-ui) ---------- */
 
-[data-tip] { position: relative; }
-[data-tip]:hover::after,
-[data-tip]:focus-visible::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+.tooltip-trigger {
+  cursor: help;
+  /* inline — inherits parent styling; no visual box of its own. */
+}
+.tooltip {
   background: rgba(11, 16, 32, 0.96);
   border: 1px solid var(--border);
   color: var(--fg);
   padding: 7px 9px;
   font-family: var(--font-mono);
   font-size: 11px;
-  line-height: 1.4;
+  line-height: 1.45;
   white-space: pre-wrap;
   max-width: 280px;
   width: max-content;
+  z-index: 1000;
   pointer-events: none;
-  z-index: 100;
   letter-spacing: 0;
   text-transform: none;
-}
-table.results th[data-tip]:hover::after,
-table.results th[data-tip]:focus-visible::after {
-  /* Headers are sticky at top; flip tooltip below. */
-  top: calc(100% + 6px);
-  bottom: auto;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
 /* ---------- MapLibre popup styling ---------- */

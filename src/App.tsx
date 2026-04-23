@@ -7,6 +7,7 @@ import { Controls } from './ui/Controls';
 import { ResultsTable } from './ui/ResultsTable';
 import { WorldMap } from './ui/WorldMap';
 import { Legend } from './ui/Legend';
+import { Tooltip } from './ui/Tooltip';
 
 function initialStats(): Record<string, RegionStats> {
   const out: Record<string, RegionStats> = {};
@@ -193,14 +194,24 @@ function HeroAnswer({ best, phase }: { best: RegionStats | null; phase: ProbePha
   }
   return (
     <div className="hero-answer">
-      <span className="hero-label" data-tip="Region with the lowest median; ties break on p95, then jitter.">fastest →</span>
-      <span className="hero-region" data-tip={`${best.regionId}\n${best.sampleCount} valid samples`}>{best.regionId}</span>
+      <Tooltip label="Region with the lowest median; ties break on p95, then jitter.">
+        <span className="hero-label">fastest →</span>
+      </Tooltip>
+      <Tooltip label={`${best.regionId}\n${best.sampleCount} valid samples`}>
+        <span className="hero-region">{best.regionId}</span>
+      </Tooltip>
       <span className="hero-sep">·</span>
-      <span className="hero-value" data-tip={`p50 of ${best.sampleCount} valid samples (ms)`}>{fmtMs(best.median)}ms</span>
+      <Tooltip label={`p50 of ${best.sampleCount} valid samples (ms)`}>
+        <span className="hero-value">{fmtMs(best.median)}ms</span>
+      </Tooltip>
       <span className="hero-sep">·</span>
-      <span className="hero-meta" data-tip="p95 via linear interpolation (ms)">p95 {fmtMs(best.p95)}</span>
+      <Tooltip label="p95 via linear interpolation (ms)">
+        <span className="hero-meta">p95 {fmtMs(best.p95)}</span>
+      </Tooltip>
       <span className="hero-sep">·</span>
-      <span className="hero-meta" data-tip="Population stddev of (sample − median) across valid samples">σ {fmtMs(best.jitter)}</span>
+      <Tooltip label="Population stddev of (sample − median) across valid samples">
+        <span className="hero-meta">σ {fmtMs(best.jitter)}</span>
+      </Tooltip>
     </div>
   );
 }
