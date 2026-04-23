@@ -9,8 +9,10 @@ function makeClock(times: number[]): () => number {
 describe('sampleRegion', () => {
   it('issues primeCount + sampleCount fetches', async () => {
     const fetchMock = vi.fn(async () => new Response(null));
-    // times: start0, end0, start1, end1, start2, end2  (1 prime + 2 samples)
-    const now = makeClock([0, 5, 10, 15, 20, 30]);
+    // Prime loop does not call now(); now() is only called around samples.
+    // With sampleCount=2: start0=0, end0=10, start1=20, end1=30.
+    let next = 0;
+    const now = () => next++ * 10;
     const results = await sampleRegion({
       regionId: 'us-east-1',
       primeCount: 1,
@@ -22,7 +24,7 @@ describe('sampleRegion', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(results.length).toBe(2);
-    expect(results[0].ms).toBe(5);
+    expect(results[0].ms).toBe(10);
     expect(results[1].ms).toBe(10);
     expect(results.every((r) => r.ok)).toBe(true);
   });
@@ -31,7 +33,8 @@ describe('sampleRegion', () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(null))    // prime succeeds
       .mockRejectedValueOnce(new Error('net down')); // sample fails
-    const now = makeClock([0, 5, 10, 15]);
+    // Prime does not call now(); sample gets start=0, end=7.
+    const now = makeClock([0, 7]);
     const results = await sampleRegion({
       regionId: 'us-east-1',
       primeCount: 1,
@@ -43,6 +46,7 @@ describe('sampleRegion', () => {
     });
     expect(results.length).toBe(1);
     expect(results[0].ok).toBe(false);
+    expect(results[0].ms).toBe(7);
   });
 
   it('aborts cleanly when signal is pre-aborted', async () => {

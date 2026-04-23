@@ -20,9 +20,7 @@ export async function sampleRegion(opts: SampleRegionOptions): Promise<SampleRes
   // Priming fetches — discard timing. These pay DNS + TCP + TLS.
   for (let i = 0; i < primeCount; i++) {
     if (signal.aborted) return results;
-    now();
     await doFetch(regionId, timeoutMs, fetchFn, signal).catch(() => undefined);
-    now();
   }
 
   for (let i = 0; i < sampleCount; i++) {
