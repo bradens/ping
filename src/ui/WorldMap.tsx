@@ -19,10 +19,15 @@ export function WorldMap({ regions, stats, highlightedRegionId, onMarkerClick }:
   const rotateIntervalRef = useRef<number | null>(null);
   const userInteractedRef = useRef(false);
   const onMarkerClickRef = useRef(onMarkerClick);
+  const statsRef = useRef(stats);
 
   useEffect(() => {
     onMarkerClickRef.current = onMarkerClick;
   }, [onMarkerClick]);
+
+  useEffect(() => {
+    statsRef.current = stats;
+  }, [stats]);
 
   // Initialize map once.
   useEffect(() => {
@@ -55,7 +60,7 @@ export function WorldMap({ regions, stats, highlightedRegionId, onMarkerClick }:
       // Add region source + marker layer (circles).
       map.addSource('regions', {
         type: 'geojson',
-        data: buildGeoJSON(regions, stats),
+        data: buildGeoJSON(regions, statsRef.current),
       });
       map.addLayer({
         id: 'regions-circles',
