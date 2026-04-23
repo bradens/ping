@@ -18,6 +18,11 @@ export function WorldMap({ regions, stats, highlightedRegionId, onMarkerClick }:
   const mapRef = useRef<MLMap | null>(null);
   const rotateIntervalRef = useRef<number | null>(null);
   const userInteractedRef = useRef(false);
+  const onMarkerClickRef = useRef(onMarkerClick);
+
+  useEffect(() => {
+    onMarkerClickRef.current = onMarkerClick;
+  }, [onMarkerClick]);
 
   // Initialize map once.
   useEffect(() => {
@@ -72,7 +77,7 @@ export function WorldMap({ regions, stats, highlightedRegionId, onMarkerClick }:
 
       map.on('click', 'regions-circles', (e) => {
         const f = e.features?.[0];
-        if (f && onMarkerClick) onMarkerClick(f.properties!.id as string);
+        if (f) onMarkerClickRef.current?.(f.properties!.id as string);
       });
       map.on('mouseenter', 'regions-circles', () => {
         map.getCanvas().style.cursor = 'pointer';
@@ -109,7 +114,8 @@ export function WorldMap({ regions, stats, highlightedRegionId, onMarkerClick }:
       map.remove();
       mapRef.current = null;
     };
-  }, [regions, onMarkerClick, stats]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Update data when stats change.
   useEffect(() => {
