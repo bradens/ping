@@ -153,6 +153,15 @@ export default function App() {
               highlightedRegionId={highlighted}
               onMarkerClick={setHighlighted}
             />
+            {phase === 'idle' && (
+              <div className="globe-cta">
+                <button className="globe-cta-button" onClick={handleStart}>
+                  <span className="globe-cta-arrow">▶</span>
+                  <span>run</span>
+                </button>
+                <div className="globe-cta-hint">measures ~30s · 33 regions</div>
+              </div>
+            )}
             <Legend />
           </section>
         )}
