@@ -94,7 +94,7 @@ export async function runProbe(opts: RunProbeOptions): Promise<ProbeUpdate> {
     (async () => {
       const samples = await sampleRegion({
         regionId: id,
-        primeCount: 0, // connection already warm from phase 1
+        primeCount: 1, // re-prime to avoid stale-connection inflation of first sample
         sampleCount: config.deepSamples,
         timeoutMs: config.sampleTimeoutMs,
         fetchFn,
