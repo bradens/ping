@@ -39,5 +39,5 @@ export const REGIONS: Region[] = [
 ];
 
 export function endpointFor(regionId: string, cachebust: string): string {
-  return `https://s3.${regionId}.amazonaws.com/?x=${cachebust}`;
+  return `https://dynamodb.${regionId}.amazonaws.com/ping?x=${cachebust}`;
 }

@@ -10,9 +10,9 @@ export function Legend() {
         <span className="legend-label">fastest → slowest</span>
       </div>
       <p className="disclaimer">
-        Measurements are TCP+TLS round-trip time from your browser to each
-        region's S3 endpoint, not ICMP ping. Results reflect your network at
-        this moment.
+        Measurements are HTTP round-trip time from your browser to each
+        region's DynamoDB health-check endpoint, not ICMP ping. Results
+        reflect your network at this moment.
       </p>
     </div>
   );
