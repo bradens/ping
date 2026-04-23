@@ -25,6 +25,20 @@ export function ResultsTable({
     const decorated = regions.map((r) => ({ region: r, stat: stats[r.id] }));
     decorated.sort((a, b) => {
       const sign = sortAsc ? 1 : -1;
+      if (sortKey === 'median') {
+        // Nulls always last regardless of direction.
+        const aNull = a.stat.median === null;
+        const bNull = b.stat.median === null;
+        if (aNull && bNull) return 0;
+        if (aNull) return 1;
+        if (bNull) return -1;
+        const primary = a.stat.median! - b.stat.median!;
+        if (primary !== 0) return primary * sign;
+        // Tiebreak: always lower p95, then lower jitter (independent of sortAsc).
+        const byP95 = compareNullableNumber(a.stat.p95, b.stat.p95);
+        if (byP95 !== 0) return byP95;
+        return compareNullableNumber(a.stat.jitter, b.stat.jitter);
+      }
       const av = pick(a.stat, a.region, sortKey);
       const bv = pick(b.stat, b.region, sortKey);
       if (av === null && bv === null) return 0;
@@ -100,6 +114,15 @@ export function ResultsTable({
       </tbody>
     </table>
   );
+}
+
+function compareNullableNumber(a: number | null, b: number | null): number {
+  if (a === null && b === null) return 0;
+  if (a === null) return 1; // nulls last regardless of direction
+  if (b === null) return -1;
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
 }
 
 function pick(stat: RegionStats, region: Region, key: SortKey): number | string | null {
