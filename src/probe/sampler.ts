@@ -56,7 +56,6 @@ async function doFetch(
       cache: 'no-store',
       mode: 'no-cors',
       signal: controller.signal,
-      redirect: 'manual',
     });
   } finally {
     clearTimeout(timer);
