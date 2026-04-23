@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProbePhase, ProbeUpdate, RegionStats } from './types';
+import { emptyRegionStats } from './types';
 import { REGIONS } from './regions';
 import { runProbe } from './probe';
 import { Controls } from './ui/Controls';
@@ -9,21 +10,7 @@ import { Legend } from './ui/Legend';
 
 function initialStats(): Record<string, RegionStats> {
   const out: Record<string, RegionStats> = {};
-  for (const r of REGIONS) {
-    out[r.id] = {
-      regionId: r.id,
-      samples: [],
-      validSamples: [],
-      median: null,
-      p95: null,
-      jitter: null,
-      sampleCount: 0,
-      failureCount: 0,
-      droppedOutliers: 0,
-      unreachable: false,
-      phase: null,
-    };
-  }
+  for (const r of REGIONS) out[r.id] = emptyRegionStats(r.id);
   return out;
 }
 
@@ -34,6 +21,7 @@ export default function App() {
   const [deepDone, setDeepDone] = useState(0);
   const [deepTargets, setDeepTargets] = useState<string[]>([]);
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   );
@@ -49,7 +37,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (phase !== 'screening' && phase !== 'deep') return;
+    const active =
+      phase === 'screening' || phase === 'selecting' || phase === 'deep';
+    if (!active) return;
     if (startedAt === null) return;
     const id = window.setInterval(() => setElapsed(performance.now() - startedAt), 100);
     return () => window.clearInterval(id);
@@ -142,7 +132,7 @@ export default function App() {
             stats={stats}
             deepTargets={deepTargets}
             onRowHover={setHighlighted}
-            onRowClick={setHighlighted}
+            onRowClick={setFocused}
           />
         </section>
         {!isMobile && (
@@ -151,7 +141,8 @@ export default function App() {
               regions={REGIONS}
               stats={stats}
               highlightedRegionId={highlighted}
-              onMarkerClick={setHighlighted}
+              focusedRegionId={focused}
+              onMarkerClick={setFocused}
             />
             {phase === 'idle' && (
               <div className="globe-cta">
@@ -202,14 +193,14 @@ function HeroAnswer({ best, phase }: { best: RegionStats | null; phase: ProbePha
   }
   return (
     <div className="hero-answer">
-      <span className="hero-label">fastest →</span>
-      <span className="hero-region">{best.regionId}</span>
+      <span className="hero-label" data-tip="Region with the lowest median; ties break on p95, then jitter.">fastest →</span>
+      <span className="hero-region" data-tip={`${best.regionId}\n${best.sampleCount} valid samples`}>{best.regionId}</span>
       <span className="hero-sep">·</span>
-      <span className="hero-value">{fmtMs(best.median)}ms</span>
+      <span className="hero-value" data-tip={`p50 of ${best.sampleCount} valid samples (ms)`}>{fmtMs(best.median)}ms</span>
       <span className="hero-sep">·</span>
-      <span className="hero-meta">p95 {fmtMs(best.p95)}</span>
+      <span className="hero-meta" data-tip="p95 via linear interpolation (ms)">p95 {fmtMs(best.p95)}</span>
       <span className="hero-sep">·</span>
-      <span className="hero-meta">σ {fmtMs(best.jitter)}</span>
+      <span className="hero-meta" data-tip="Population stddev of (sample − median) across valid samples">σ {fmtMs(best.jitter)}</span>
     </div>
   );
 }

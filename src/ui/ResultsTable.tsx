@@ -11,6 +11,18 @@ interface ResultsTableProps {
   onRowClick?: (regionId: string) => void;
 }
 
+const HEADER_TIPS: Record<SortKey, string> = {
+  region: 'AWS region id and friendly name.',
+  median:
+    'p50 latency (ms).\nSorted ascending by default; ties break on p95, then jitter.\nLower is better.',
+  p95:
+    'p95 latency (ms) via linear interpolation.\n95% of valid samples are at or below this value.',
+  jitter:
+    'Population stddev of (sample − median) across valid samples.\nLower = steadier connection.',
+  samples:
+    'Valid samples after filtering.\nDropped: values < 1 ms (clock artifact) and values > 5× running median once ≥5 samples collected.',
+};
+
 export function ResultsTable({
   regions,
   stats,
@@ -26,7 +38,6 @@ export function ResultsTable({
     decorated.sort((a, b) => {
       const sign = sortAsc ? 1 : -1;
       if (sortKey === 'median') {
-        // Nulls always last regardless of direction.
         const aNull = a.stat.median === null;
         const bNull = b.stat.median === null;
         if (aNull && bNull) return 0;
@@ -34,7 +45,6 @@ export function ResultsTable({
         if (bNull) return -1;
         const primary = a.stat.median! - b.stat.median!;
         if (primary !== 0) return primary * sign;
-        // Tiebreak: always lower p95, then lower jitter (independent of sortAsc).
         const byP95 = compareNullableNumber(a.stat.p95, b.stat.p95);
         if (byP95 !== 0) return byP95;
         return compareNullableNumber(a.stat.jitter, b.stat.jitter);
@@ -42,7 +52,7 @@ export function ResultsTable({
       const av = pick(a.stat, a.region, sortKey);
       const bv = pick(b.stat, b.region, sortKey);
       if (av === null && bv === null) return 0;
-      if (av === null) return 1; // nulls last
+      if (av === null) return 1;
       if (bv === null) return -1;
       if (av < bv) return -1 * sign;
       if (av > bv) return 1 * sign;
@@ -68,23 +78,27 @@ export function ResultsTable({
     <table className="results">
       <thead>
         <tr>
-          <th onClick={() => toggleSort('region')}>Region</th>
-          <th onClick={() => toggleSort('median')}>Median ms</th>
-          <th onClick={() => toggleSort('p95')}>p95 ms</th>
-          <th onClick={() => toggleSort('jitter')}>Jitter</th>
-          <th onClick={() => toggleSort('samples')}>Samples</th>
+          <th onClick={() => toggleSort('region')} data-tip={HEADER_TIPS.region}>Region</th>
+          <th onClick={() => toggleSort('median')} data-tip={HEADER_TIPS.median}>Median ms</th>
+          <th onClick={() => toggleSort('p95')} data-tip={HEADER_TIPS.p95}>p95 ms</th>
+          <th onClick={() => toggleSort('jitter')} data-tip={HEADER_TIPS.jitter}>Jitter</th>
+          <th onClick={() => toggleSort('samples')} data-tip={HEADER_TIPS.samples}>Samples</th>
         </tr>
       </thead>
       <tbody>
         {rows.map(({ region, stat }) => {
           const isDeep = deepTargets.includes(region.id);
-          const rank = topThree.indexOf(region.id); // -1 if not top 3
+          const rank = topThree.indexOf(region.id);
           const classes = [
             stat.unreachable ? 'unreachable' : '',
             isDeep ? 'deep-target' : '',
             rank === 0 ? 'rank-1' : rank === 1 ? 'rank-2' : rank === 2 ? 'rank-3' : '',
           ].filter(Boolean).join(' ');
           const rankLabel = rank >= 0 ? String(rank + 1).padStart(2, '0') : '  ';
+          const medianTip = buildMedianTip(stat);
+          const p95Tip = buildP95Tip(stat);
+          const jitterTip = buildJitterTip(stat);
+          const samplesTip = buildSamplesTip(stat);
           return (
             <tr
               key={region.id}
@@ -93,17 +107,17 @@ export function ResultsTable({
               onMouseLeave={() => onRowHover?.(null)}
               onClick={() => onRowClick?.(region.id)}
             >
-              <td>
+              <td data-tip={`${region.id}\n${region.name}`}>
                 <div className="region-line">
                   <span className="rank">{rankLabel}</span>
                   <span className="region-id">{region.id}</span>
                 </div>
                 <div className="region-name">{region.name}</div>
               </td>
-              <td>{fmt(stat.median)}</td>
-              <td>{fmt(stat.p95)}</td>
-              <td>{fmt(stat.jitter)}</td>
-              <td>{stat.sampleCount}</td>
+              <td data-tip={medianTip}>{fmt(stat.median)}</td>
+              <td data-tip={p95Tip}>{fmt(stat.p95)}</td>
+              <td data-tip={jitterTip}>{fmt(stat.jitter)}</td>
+              <td data-tip={samplesTip}>{stat.sampleCount}</td>
             </tr>
           );
         })}
@@ -112,9 +126,48 @@ export function ResultsTable({
   );
 }
 
+function buildMedianTip(stat: RegionStats): string {
+  if (stat.median === null) return 'no valid samples yet';
+  const valid = stat.validSamples;
+  const min = valid.length ? Math.min(...valid) : null;
+  const max = valid.length ? Math.max(...valid) : null;
+  return [
+    `p50 of ${stat.sampleCount} valid samples`,
+    min !== null && max !== null ? `range ${min.toFixed(1)} – ${max.toFixed(1)} ms` : '',
+    `phase: ${stat.phase === 2 ? 'deep (screen + 30 more)' : 'screen only'}`,
+  ].filter(Boolean).join('\n');
+}
+
+function buildP95Tip(stat: RegionStats): string {
+  if (stat.p95 === null) return 'no valid samples yet';
+  return [
+    `p95 via linear interpolation`,
+    `95% of ${stat.sampleCount} valid samples ≤ this value`,
+  ].join('\n');
+}
+
+function buildJitterTip(stat: RegionStats): string {
+  if (stat.jitter === null) return 'needs ≥2 valid samples';
+  return [
+    `population stddev of (sample − median)`,
+    `lower = steadier; good: <10 ms, poor: >30 ms`,
+  ].join('\n');
+}
+
+function buildSamplesTip(stat: RegionStats): string {
+  const total = stat.samples.length;
+  const parts = [
+    `${stat.sampleCount} valid · ${total} total`,
+    stat.failureCount > 0 ? `${stat.failureCount} failed (network/timeout)` : '',
+    stat.droppedOutliers > 0 ? `${stat.droppedOutliers} dropped as outliers` : '',
+    stat.unreachable ? 'region flagged unreachable (>50% failures)' : '',
+  ].filter(Boolean);
+  return parts.join('\n');
+}
+
 function compareNullableNumber(a: number | null, b: number | null): number {
   if (a === null && b === null) return 0;
-  if (a === null) return 1; // nulls last regardless of direction
+  if (a === null) return 1;
   if (b === null) return -1;
   if (a < b) return -1;
   if (a > b) return 1;

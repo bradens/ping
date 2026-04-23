@@ -6,7 +6,7 @@ import type {
   RegionStats,
   SampleResult,
 } from '../types';
-import { DEFAULT_CONFIG } from '../types';
+import { DEFAULT_CONFIG, emptyRegionStats } from '../types';
 import { computeStats } from '../stats';
 import { pLimit } from './concurrency';
 import { sampleRegion } from './sampler';
@@ -28,7 +28,7 @@ export async function runProbe(opts: RunProbeOptions): Promise<ProbeUpdate> {
 
   const state: Record<string, RegionStats> = {};
   for (const r of regions) {
-    state[r.id] = emptyStats(r.id);
+    state[r.id] = emptyRegionStats(r.id);
   }
 
   let phase: ProbePhase = 'screening';
@@ -84,7 +84,18 @@ export async function runProbe(opts: RunProbeOptions): Promise<ProbeUpdate> {
     .slice(0, config.deepTopN)
     .map((s) => s.regionId);
 
+  // Transient "selecting" phase so the UI surfaces the handoff rather than
+  // silently jumping from screening/33 to deep/0.
+  phase = 'selecting';
   deepTargets = contenders;
+  emit();
+  await new Promise((r) => setTimeout(r, 450));
+  if (signal.aborted) {
+    phase = 'aborted';
+    emit();
+    return currentUpdate();
+  }
+
   phase = 'deep';
   emit();
 
@@ -123,22 +134,6 @@ export async function runProbe(opts: RunProbeOptions): Promise<ProbeUpdate> {
       deepTargets,
     };
   }
-}
-
-function emptyStats(regionId: string): RegionStats {
-  return {
-    regionId,
-    samples: [],
-    validSamples: [],
-    median: null,
-    p95: null,
-    jitter: null,
-    sampleCount: 0,
-    failureCount: 0,
-    droppedOutliers: 0,
-    unreachable: false,
-    phase: null,
-  };
 }
 
 function mergeSamples(stats: RegionStats, samples: SampleResult[], phase: 1 | 2): void {

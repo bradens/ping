@@ -25,7 +25,23 @@ export interface RegionStats {
   phase: 1 | 2 | null;           // highest phase reached; null = untouched
 }
 
-export type ProbePhase = 'idle' | 'screening' | 'deep' | 'done' | 'aborted';
+export type ProbePhase = 'idle' | 'screening' | 'selecting' | 'deep' | 'done' | 'aborted';
+
+export function emptyRegionStats(regionId: string): RegionStats {
+  return {
+    regionId,
+    samples: [],
+    validSamples: [],
+    median: null,
+    p95: null,
+    jitter: null,
+    sampleCount: 0,
+    failureCount: 0,
+    droppedOutliers: 0,
+    unreachable: false,
+    phase: null,
+  };
+}
 
 export interface ProbeUpdate {
   phase: ProbePhase;

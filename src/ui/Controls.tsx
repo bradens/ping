@@ -27,7 +27,8 @@ export function Controls({
   onExport,
   canExport,
 }: ControlsProps) {
-  const running = phase === 'screening' || phase === 'deep';
+  const running =
+    phase === 'screening' || phase === 'selecting' || phase === 'deep';
   const label =
     phase === 'idle' ? 'run'
     : running ? 'stop'
@@ -36,12 +37,15 @@ export function Controls({
   const status =
     phase === 'idle' ? 'idle'
     : phase === 'screening' ? 'screening'
+    : phase === 'selecting' ? `selecting top ${deepTargets}`
     : phase === 'deep' ? 'deep'
     : phase === 'done' ? 'done'
     : 'aborted';
+  const statusClass = `status-${phase}`;
 
   const progress =
     phase === 'screening' ? screened / Math.max(totalRegions, 1)
+    : phase === 'selecting' ? 1
     : phase === 'deep' ? deepDone / Math.max(deepTargets, 1)
     : 0;
 
@@ -52,7 +56,7 @@ export function Controls({
       </button>
       <div className="telemetry">
         <span className="tele-key">status</span>
-        <span className={`tele-val status-${status}`}>{status}</span>
+        <span className={`tele-val ${statusClass}`}>{status}</span>
         <span className="tele-sep">·</span>
         <span className="tele-val">{totalRegions} regions</span>
         <span className="tele-sep">·</span>
