@@ -1,5 +1,5 @@
 {
-  "name": "cping",
+  "name": "latensee",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "wrangler pages deploy dist --project-name cping"
+    "deploy": "wrangler pages deploy dist --project-name latensee"
   },
   "dependencies": {
     "maplibre-gl": "^5.0.0",

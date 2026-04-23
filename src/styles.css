@@ -10,7 +10,9 @@
   --rank-2: #cbd5e1;
   --rank-3: #b45309;
   --border: #1f274a;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  font-family: var(--font-sans);
 }
 
 html, body, #root { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--fg); }
@@ -30,7 +32,13 @@ html, body, #root { margin: 0; padding: 0; height: 100%; background: var(--bg); 
   column-gap: 16px;
   align-items: center;
 }
-.app-header h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.02em; }
+.app-header h1 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
 .app-header .tagline { color: var(--muted); font-size: 13px; grid-column: 2; }
 
 .controls {
@@ -91,8 +99,15 @@ table.results tr.rank-1 td:first-child { border-left: 3px solid var(--rank-1); }
 table.results tr.rank-2 td:first-child { border-left: 3px solid var(--rank-2); }
 table.results tr.rank-3 td:first-child { border-left: 3px solid var(--rank-3); }
 table.results tr.unreachable { opacity: 0.4; }
-.region-id { font-weight: 600; }
+.region-id { font-family: var(--font-mono); font-weight: 500; }
 .region-name { color: var(--muted); font-size: 11px; }
+
+table.results td:nth-child(n+2):nth-child(-n+5) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+table.results th:nth-child(n+2):nth-child(-n+5) { text-align: right; }
 .bar { height: 6px; background: var(--accent-dim); border-radius: 2px; }
 
 .map { flex: 1; min-height: 0; }

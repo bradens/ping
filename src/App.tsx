@@ -100,7 +100,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>cping</h1>
+        <h1>latensee</h1>
         <div className="tagline">Which AWS region is fastest for you, right now</div>
         <Controls
           phase={phase}
