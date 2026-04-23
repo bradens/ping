@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ProbePhase, ProbeUpdate, RegionStats } from './types';
 import { REGIONS } from './regions';
 import { runProbe } from './probe';
@@ -34,7 +34,17 @@ export default function App() {
   const [deepDone, setDeepDone] = useState(0);
   const [deepTargets, setDeepTargets] = useState<string[]>([]);
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
+  );
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 768px)');
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mql.addEventListener('change', handler);
+    return () => mql.removeEventListener('change', handler);
+  }, []);
 
   const handleUpdate = useCallback((u: ProbeUpdate) => {
     setPhase(u.phase);
@@ -114,15 +124,17 @@ export default function App() {
             onRowClick={setHighlighted}
           />
         </section>
-        <section className="map-pane">
-          <WorldMap
-            regions={REGIONS}
-            stats={stats}
-            highlightedRegionId={highlighted}
-            onMarkerClick={setHighlighted}
-          />
-          <Legend />
-        </section>
+        {!isMobile && (
+          <section className="map-pane">
+            <WorldMap
+              regions={REGIONS}
+              stats={stats}
+              highlightedRegionId={highlighted}
+              onMarkerClick={setHighlighted}
+            />
+            <Legend />
+          </section>
+        )}
       </main>
     </div>
   );
