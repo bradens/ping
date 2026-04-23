@@ -59,11 +59,6 @@ export function ResultsTable({
     }
   };
 
-  const maxMedian = Math.max(
-    1,
-    ...Object.values(stats).map((s) => s.median ?? 0)
-  );
-
   const topThree = [...rows]
     .filter((r) => r.stat.median !== null && !r.stat.unreachable)
     .slice(0, 3)
@@ -78,7 +73,6 @@ export function ResultsTable({
           <th onClick={() => toggleSort('p95')}>p95 ms</th>
           <th onClick={() => toggleSort('jitter')}>Jitter</th>
           <th onClick={() => toggleSort('samples')}>Samples</th>
-          <th>Bar</th>
         </tr>
       </thead>
       <tbody>
@@ -90,7 +84,7 @@ export function ResultsTable({
             isDeep ? 'deep-target' : '',
             rank === 0 ? 'rank-1' : rank === 1 ? 'rank-2' : rank === 2 ? 'rank-3' : '',
           ].filter(Boolean).join(' ');
-          const barWidth = stat.median ? `${Math.min(100, (stat.median / maxMedian) * 100)}%` : '0';
+          const rankLabel = rank >= 0 ? String(rank + 1).padStart(2, '0') : '  ';
           return (
             <tr
               key={region.id}
@@ -100,14 +94,16 @@ export function ResultsTable({
               onClick={() => onRowClick?.(region.id)}
             >
               <td>
-                <div className="region-id">{region.id}</div>
+                <div className="region-line">
+                  <span className="rank">{rankLabel}</span>
+                  <span className="region-id">{region.id}</span>
+                </div>
                 <div className="region-name">{region.name}</div>
               </td>
               <td>{fmt(stat.median)}</td>
               <td>{fmt(stat.p95)}</td>
               <td>{fmt(stat.jitter)}</td>
               <td>{stat.sampleCount}</td>
-              <td><div className="bar" style={{ width: barWidth }} /></td>
             </tr>
           );
         })}

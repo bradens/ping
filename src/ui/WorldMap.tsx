@@ -45,14 +45,10 @@ export function WorldMap({ regions, stats, highlightedRegionId, onMarkerClick }:
       // Globe projection.
       map.setProjection({ type: 'globe' });
 
-      // Remove dense settlement labels for clean look.
+      // Hide every symbol (label) layer. We want a telemetry look, not an atlas.
       const layers = map.getStyle().layers ?? [];
       for (const layer of layers) {
-        if (
-          layer.type === 'symbol' &&
-          typeof layer.id === 'string' &&
-          /place|settlement|poi/i.test(layer.id)
-        ) {
+        if (layer.type === 'symbol') {
           map.setLayoutProperty(layer.id, 'visibility', 'none');
         }
       }

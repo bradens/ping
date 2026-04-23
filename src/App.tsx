@@ -37,6 +37,8 @@ export default function App() {
   const [isMobile, setIsMobile] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 768px)').matches
   );
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [elapsed, setElapsed] = useState<number>(0);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -45,6 +47,13 @@ export default function App() {
     mql.addEventListener('change', handler);
     return () => mql.removeEventListener('change', handler);
   }, []);
+
+  useEffect(() => {
+    if (phase !== 'screening' && phase !== 'deep') return;
+    if (startedAt === null) return;
+    const id = window.setInterval(() => setElapsed(performance.now() - startedAt), 100);
+    return () => window.clearInterval(id);
+  }, [phase, startedAt]);
 
   const handleUpdate = useCallback((u: ProbeUpdate) => {
     setPhase(u.phase);
@@ -63,6 +72,9 @@ export default function App() {
     setDeepDone(0);
     setDeepTargets([]);
     setPhase('screening');
+    const start = performance.now();
+    setStartedAt(start);
+    setElapsed(0);
     try {
       await runProbe({
         regions: REGIONS,
@@ -71,6 +83,8 @@ export default function App() {
       });
     } catch (err) {
       console.error(err);
+    } finally {
+      setElapsed(performance.now() - start);
     }
   }, [handleUpdate]);
 
@@ -90,24 +104,31 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `cping-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+    a.download = `latensee-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }, [stats]);
 
   const canExport = Object.values(stats).some((s) => s.samples.length > 0);
 
+  const best = useBestRegion(stats);
+  const totalSamples = Object.values(stats).reduce((n, s) => n + s.samples.length, 0);
+
   return (
     <div className="app">
       <header className="app-header">
-        <h1>latensee</h1>
-        <div className="tagline">Which AWS region is fastest for you, right now</div>
+        <div className="brand-row">
+          <h1>latensee</h1>
+          <HeroAnswer best={best} phase={phase} />
+        </div>
         <Controls
           phase={phase}
           screened={screened}
           deepDone={deepDone}
           totalRegions={REGIONS.length}
           deepTargets={deepTargets.length}
+          totalSamples={totalSamples}
+          elapsedMs={elapsed}
           onStart={handleStart}
           onStop={handleStop}
           onExport={handleExport}
@@ -138,4 +159,53 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+function useBestRegion(stats: Record<string, RegionStats>): RegionStats | null {
+  let best: RegionStats | null = null;
+  for (const s of Object.values(stats)) {
+    if (s.median === null || s.unreachable) continue;
+    if (best === null) {
+      best = s;
+      continue;
+    }
+    if (s.median < best.median!) { best = s; continue; }
+    if (s.median === best.median) {
+      const aP = s.p95 ?? Infinity;
+      const bP = best.p95 ?? Infinity;
+      if (aP < bP) { best = s; continue; }
+      if (aP === bP) {
+        const aJ = s.jitter ?? Infinity;
+        const bJ = best.jitter ?? Infinity;
+        if (aJ < bJ) best = s;
+      }
+    }
+  }
+  return best;
+}
+
+function HeroAnswer({ best, phase }: { best: RegionStats | null; phase: ProbePhase }) {
+  if (phase === 'idle') {
+    return <div className="hero-answer idle">press run to measure</div>;
+  }
+  if (!best) {
+    return <div className="hero-answer idle">measuring…</div>;
+  }
+  return (
+    <div className="hero-answer">
+      <span className="hero-label">fastest →</span>
+      <span className="hero-region">{best.regionId}</span>
+      <span className="hero-sep">·</span>
+      <span className="hero-value">{fmtMs(best.median)}ms</span>
+      <span className="hero-sep">·</span>
+      <span className="hero-meta">p95 {fmtMs(best.p95)}</span>
+      <span className="hero-sep">·</span>
+      <span className="hero-meta">σ {fmtMs(best.jitter)}</span>
+    </div>
+  );
+}
+
+function fmtMs(n: number | null): string {
+  if (n === null) return '—';
+  return n < 10 ? n.toFixed(2) : n.toFixed(1);
 }

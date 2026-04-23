@@ -6,6 +6,8 @@ interface ControlsProps {
   deepDone: number;
   totalRegions: number;
   deepTargets: number;
+  totalSamples: number;
+  elapsedMs: number;
   onStart: () => void;
   onStop: () => void;
   onExport: () => void;
@@ -18,6 +20,8 @@ export function Controls({
   deepDone,
   totalRegions,
   deepTargets,
+  totalSamples,
+  elapsedMs,
   onStart,
   onStop,
   onExport,
@@ -25,21 +29,20 @@ export function Controls({
 }: ControlsProps) {
   const running = phase === 'screening' || phase === 'deep';
   const label =
-    phase === 'idle' ? 'Start test'
-    : running ? 'Stop'
-    : 'Run again';
+    phase === 'idle' ? 'run'
+    : running ? 'stop'
+    : 'run again';
 
-  const phaseLabel =
-    phase === 'idle' ? 'Idle'
-    : phase === 'screening' ? `Screening ${screened}/${totalRegions}`
-    : phase === 'deep' ? `Deep-sampling ${deepDone}/${deepTargets}`
-    : phase === 'done' ? 'Done'
-    : 'Aborted';
+  const status =
+    phase === 'idle' ? 'idle'
+    : phase === 'screening' ? 'screening'
+    : phase === 'deep' ? 'deep'
+    : phase === 'done' ? 'done'
+    : 'aborted';
 
   const progress =
     phase === 'screening' ? screened / Math.max(totalRegions, 1)
     : phase === 'deep' ? deepDone / Math.max(deepTargets, 1)
-    : phase === 'done' ? 1
     : 0;
 
   return (
@@ -47,13 +50,27 @@ export function Controls({
       <button className="primary" onClick={running ? onStop : onStart}>
         {label}
       </button>
-      <button className="secondary" onClick={onExport} disabled={!canExport}>
-        Export CSV
-      </button>
-      <div className="phase">{phaseLabel}</div>
-      <div className="progress">
-        <div className="progress-bar" style={{ width: `${Math.round(progress * 100)}%` }} />
+      <div className="telemetry">
+        <span className="tele-key">status</span>
+        <span className={`tele-val status-${status}`}>{status}</span>
+        <span className="tele-sep">·</span>
+        <span className="tele-val">{totalRegions} regions</span>
+        <span className="tele-sep">·</span>
+        <span className="tele-val">{totalSamples.toLocaleString()} samples</span>
+        <span className="tele-sep">·</span>
+        <span className="tele-val">{(elapsedMs / 1000).toFixed(1)}s</span>
+        {canExport && (
+          <>
+            <span className="tele-sep">·</span>
+            <button className="tele-link" onClick={onExport}>↓ csv</button>
+          </>
+        )}
       </div>
+      {running && (
+        <div className="progress">
+          <div className="progress-bar" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </div>
+      )}
     </div>
   );
 }
