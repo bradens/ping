@@ -104,7 +104,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `latensee-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
+    a.download = `ping-${new Date().toISOString().replace(/[:.]/g, '-')}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }, [stats]);
@@ -118,7 +118,7 @@ export default function App() {
     <div className="app">
       <header className="app-header">
         <div className="brand-row">
-          <h1>latensee</h1>
+          <h1>ping</h1>
           <HeroAnswer best={best} phase={phase} />
         </div>
         <Controls

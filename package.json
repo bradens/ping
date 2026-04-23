@@ -1,5 +1,5 @@
 {
-  "name": "latensee",
+  "name": "ping",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "wrangler pages deploy dist --project-name latensee"
+    "deploy": "wrangler pages deploy dist --project-name ping"
   },
   "dependencies": {
     "maplibre-gl": "^5.0.0",

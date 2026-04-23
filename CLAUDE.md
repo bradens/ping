@@ -1,4 +1,4 @@
-# latensee
+# ping
 
 Static site that measures HTTP round-trip time from the user's browser to every AWS commercial region and ranks them. Vite + React + TypeScript + MapLibre on Cloudflare Pages.
 

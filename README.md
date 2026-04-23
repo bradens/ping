@@ -1,4 +1,4 @@
-# latensee
+# ping
 
 Static site that measures HTTP round-trip time from your browser to every AWS commercial region and ranks them.
 
@@ -21,7 +21,7 @@ One-time: log in once with `npx wrangler login`.
 
     npm run deploy
 
-This uploads `dist/` to the `latensee` Pages project (creating it on first run).
+This uploads `dist/` to the `ping` Pages project (creating it on first run).
 
 ## Notes
 
